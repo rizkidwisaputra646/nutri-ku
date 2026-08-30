@@ -1,16 +1,30 @@
-# nutriku
+# 🥗 MacroScan (Nutriku)
 
-A new Flutter project.
+MacroScan adalah aplikasi pelacak nutrisi cerdas berbasis Flutter. Cukup dengan memfoto makanan, aplikasi ini akan menggunakan AI untuk menganalisis kalori, protein, karbohidrat, dan lemak, lalu menyimpannya ke dalam riwayat harian Anda.
 
-## Getting Started
+## ✨ Fitur Utama
+* **Autentikasi Terintegrasi:** Mendukung pendaftaran dan login menggunakan Email/Password serta Google Sign-In.
+* **AI Food Scanner:** Kenali makanan dan hitung estimasi nutrisinya hanya lewat foto kamera atau galeri (didukung oleh Cloudflare Worker & Gemini AI).
+* **Real-time Calorie Tracking:** Pantau target kalori harian Anda yang tersimpan dan diperbarui secara *real-time* lewat Firestore.
+* **Modern UI/UX:** Antarmuka bergaya *Soft/Glass UI* yang bersih, elegan, dan nyaman dipandang.
+* **Riwayat Makanan:** Catat dan kelola apa saja yang sudah Anda konsumsi hari ini dengan mudah.
 
-This project is a starting point for a Flutter application.
+## 🛠️ Tech Stack
+* **Framework:** [Flutter](https://flutter.dev/) (Dart)
+* **Backend/BaaS:** Firebase Auth & Cloud Firestore
+* **State Management:** Provider
+* **AI Integration:** HTTP & Cloudflare Workers (Gemini API)
+* **Lainnya:** `image_picker`, `flutter_dotenv`, `google_sign_in`
 
-A few resources to get you started if this is your first Flutter project:
+## 🚀 Prasyarat
+Sebelum menjalankan proyek ini, pastikan Anda sudah menginstal:
+1. Flutter SDK (versi terbaru)
+2. Firebase CLI (`firebase-tools`)
+3. Akun Firebase Console yang sudah dikonfigurasi.
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+## ⚙️ Cara Instalasi & Menjalankan Aplikasi
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+1. **Clone repositori ini**
+   ```bash
+   git clone https://github.com/rizkidwisaputra646/nutri-ku.git
+   cd nutri-ku
