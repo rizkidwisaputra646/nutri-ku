@@ -1,6 +1,6 @@
-# 🥗 MacroScan (Nutriku)
+# 🥗 Nutriku
 
-MacroScan adalah aplikasi pelacak nutrisi cerdas berbasis Flutter. Cukup dengan memfoto makanan, aplikasi ini akan menggunakan AI untuk menganalisis kalori, protein, karbohidrat, dan lemak, lalu menyimpannya ke dalam riwayat harian Anda.
+Nutriku adalah aplikasi pelacak nutrisi cerdas berbasis Flutter. Cukup dengan memfoto makanan, aplikasi ini akan menggunakan AI untuk menganalisis kalori, protein, karbohidrat, dan lemak, lalu menyimpannya ke dalam riwayat harian Anda.
 
 ## ✨ Fitur Utama
 * **Autentikasi Terintegrasi:** Mendukung pendaftaran dan login menggunakan Email/Password serta Google Sign-In.
