@@ -1,0 +1,419 @@
+import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/theme.dart';
+import '../services/auth_service.dart';
+
+class ProfileScreen extends StatelessWidget {
+  const ProfileScreen({super.key});
+
+  Future<void> _logout(BuildContext context) async {
+    final authService = AuthService();
+    await authService.signOut();
+  }
+
+  // Dialog Edit Target Nutrisi langsung dari Profile
+  Future<void> _showEditTargetsDialog({
+    required BuildContext context,
+    required String uid,
+    required int currentCalorie,
+    required int currentProtein,
+    required int currentCarbs,
+    required int currentFat,
+  }) async {
+    final TextEditingController calorieController = TextEditingController(text: currentCalorie.toString());
+    final TextEditingController proteinController = TextEditingController(text: currentProtein.toString());
+    final TextEditingController carbsController = TextEditingController(text: currentCarbs.toString());
+    final TextEditingController fatController = TextEditingController(text: currentFat.toString());
+
+    return showDialog(
+      context: context,
+      builder: (context) {
+        final textTheme = Theme.of(context).textTheme;
+        return AlertDialog(
+          title: Text(
+            'Atur Target Nutrisi',
+            style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 8),
+                _buildDialogField(calorieController, 'Target Kalori (kcal)', Icons.local_fire_department_rounded),
+                _buildDialogField(proteinController, 'Target Protein (g)', Icons.fitness_center_rounded),
+                _buildDialogField(carbsController, 'Target Karbohidrat (g)', Icons.cookie_outlined),
+                _buildDialogField(fatController, 'Target Lemak (g)', Icons.opacity_rounded),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Batal', style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final int? newCalorie = int.tryParse(calorieController.text);
+                final int? newProtein = int.tryParse(proteinController.text);
+                final int? newCarbs = int.tryParse(carbsController.text);
+                final int? newFat = int.tryParse(fatController.text);
+
+                if (newCalorie != null && newCalorie > 0 &&
+                    newProtein != null && newProtein > 0 &&
+                    newCarbs != null && newCarbs > 0 &&
+                    newFat != null && newFat > 0) {
+                  await FirebaseFirestore.instance.collection('users').doc(uid).update({
+                    'dailyCalorieTarget': newCalorie,
+                    'proteinTarget': newProtein,
+                    'carbsTarget': newCarbs,
+                    'fatTarget': newFat,
+                  });
+                  if (context.mounted) Navigator.pop(context);
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              child: const Text('Simpan', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildDialogField(TextEditingController controller, String label, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16.0),
+      child: TextField(
+        controller: controller,
+        keyboardType: TextInputType.number,
+        style: const TextStyle(color: AppColors.textDark),
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: const TextStyle(color: AppColors.textMuted),
+          prefixIcon: Icon(icon, color: AppColors.textMuted, size: 20),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: AppColors.primary, width: 2),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
+    final textTheme = Theme.of(context).textTheme;
+
+    if (user == null) {
+      return const Center(child: Text("Not logged in"));
+    }
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: Text(
+          'Profil Saya',
+          style: textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w800,
+            color: AppColors.textDark,
+            letterSpacing: -0.5,
+          ),
+        ),
+        centerTitle: false,
+        backgroundColor: Colors.white,
+        elevation: 0,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1.0),
+          child: Container(
+            color: const Color(0xFFE2E8F0),
+            height: 1.0,
+          ),
+        ),
+      ),
+      body: FutureBuilder<DocumentSnapshot>(
+        future: FirebaseFirestore.instance.collection('users').doc(user.uid).get(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+          }
+
+          if (snapshot.hasError || !snapshot.hasData || !snapshot.data!.exists) {
+            return const Center(child: Text('Gagal memuat profil.'));
+          }
+
+          final data = snapshot.data!.data() as Map<String, dynamic>;
+          final name = data['name'] ?? user.displayName ?? 'User';
+          final email = data['email'] ?? user.email ?? '';
+          final calTarget = data['dailyCalorieTarget'] ?? 2000;
+          final protein = data['proteinTarget'] ?? 150;
+          final carbs = data['carbsTarget'] ?? 200;
+          final fat = data['fatTarget'] ?? 60;
+
+          return SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.only(left: 20.0, right: 20.0, top: 20.0, bottom: 120.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Profile Banner (Flat Card Layout)
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 72,
+                        height: 72,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.08),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: AppColors.primary, width: 2),
+                        ),
+                        child: Center(
+                          child: Text(
+                            name.isNotEmpty ? name[0].toUpperCase() : 'U',
+                            style: textTheme.headlineMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              name,
+                              style: textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.textDark,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              email,
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: AppColors.textMuted,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 28),
+
+                // Grid of Nutrition Targets (4 Cards)
+                Text(
+                  'Target Nutrisi Harian',
+                  style: textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textDark,
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisSpacing: 16,
+                  mainAxisSpacing: 16,
+                  childAspectRatio: 1.25,
+                  children: [
+                    _buildGridStatCard(
+                      context,
+                      value: '$calTarget kcal',
+                      label: 'Target Kalori',
+                      icon: Icons.local_fire_department_rounded,
+                      iconColor: AppColors.primary,
+                      iconBgColor: AppColors.primary.withValues(alpha: 0.1),
+                    ),
+                    _buildGridStatCard(
+                      context,
+                      value: '${protein}g',
+                      label: 'Target Protein',
+                      icon: Icons.fitness_center_rounded,
+                      iconColor: AppColors.macroProtein,
+                      iconBgColor: AppColors.macroProtein.withValues(alpha: 0.1),
+                    ),
+                    _buildGridStatCard(
+                      context,
+                      value: '${carbs}g',
+                      label: 'Target Karbohidrat',
+                      icon: Icons.cookie_outlined,
+                      iconColor: AppColors.macroCarbs,
+                      iconBgColor: AppColors.macroCarbs.withValues(alpha: 0.1),
+                    ),
+                    _buildGridStatCard(
+                      context,
+                      value: '${fat}g',
+                      label: 'Target Lemak',
+                      icon: Icons.opacity_rounded,
+                      iconColor: AppColors.macroFat,
+                      iconBgColor: AppColors.macroFat.withValues(alpha: 0.12),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 28),
+
+                // App Actions Settings Card
+                Text(
+                  'Pengaturan',
+                  style: textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textDark,
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Column(
+                    children: [
+                      _buildActionTile(
+                        context,
+                        icon: Icons.edit_note_rounded,
+                        iconColor: AppColors.primary,
+                        title: 'Atur Target Nutrisi',
+                        onTap: () => _showEditTargetsDialog(
+                          context: context,
+                          uid: user.uid,
+                          currentCalorie: calTarget,
+                          currentProtein: protein,
+                          currentCarbs: carbs,
+                          currentFat: fat,
+                        ),
+                      ),
+                      const Divider(color: Color(0xFFF1F5F9), height: 1, thickness: 1),
+                      _buildActionTile(
+                        context,
+                        icon: Icons.logout_rounded,
+                        iconColor: Colors.redAccent,
+                        title: 'Keluar dari Akun',
+                        textColor: Colors.redAccent,
+                        onTap: () => _logout(context),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildGridStatCard(
+    BuildContext context, {
+    required String value,
+    required String label,
+    required IconData icon,
+    required Color iconColor,
+    required Color iconBgColor,
+  }) {
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: iconBgColor,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 20, color: iconColor),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textDark,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: textTheme.bodySmall?.copyWith(
+                  color: AppColors.textMuted,
+                  fontWeight: FontWeight.w500,
+                  fontSize: 10,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActionTile(
+    BuildContext context, {
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    Color? textColor,
+    required VoidCallback onTap,
+  }) {
+    final textTheme = Theme.of(context).textTheme;
+    return ListTile(
+      leading: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: iconColor.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(icon, size: 20, color: iconColor),
+      ),
+      title: Text(
+        title,
+        style: textTheme.bodyMedium?.copyWith(
+          fontWeight: FontWeight.w700,
+          color: textColor ?? AppColors.textDark,
+        ),
+      ),
+      trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 20),
+      onTap: onTap,
+    );
+  }
+}

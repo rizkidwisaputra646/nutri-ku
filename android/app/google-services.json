@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "346048206773",
+    "project_id": "nutriku-3ac73",
+    "storage_bucket": "nutriku-3ac73.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:346048206773:android:0ff62eb40a438d57d26bfc",
+        "android_client_info": {
+          "package_name": "com.example.nutriku"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "346048206773-rvpvtsgbeg5g5inflbk3fjeiu57ma0ml.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.nutriku",
+            "certificate_hash": "3921f11b8a8e48634d5b05ccc4e2a43bcfb5608e"
+          }
+        },
+        {
+          "client_id": "346048206773-46v25udt15b7lp7kqvrba5g9r5d86ltu.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDVX2nx8vcgb-wsZ-wjxyd5OPEOyk0HMqY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "346048206773-46v25udt15b7lp7kqvrba5g9r5d86ltu.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "346048206773-g1g16n4s2ct4k5viqieck3chdfgav367.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.nutriku"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
