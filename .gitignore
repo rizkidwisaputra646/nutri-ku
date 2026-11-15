@@ -1,9 +1,11 @@
-# Miscellaneous
+# Miscellaneous / OS
 *.class
 *.log
 *.pyc
 *.swp
 .DS_Store
+Thumbs.db
+desktop.ini
 .atom/
 .build/
 .buildlog/
@@ -11,42 +13,68 @@
 .svn/
 .swiftpm/
 migrate_working_dir/
+__pycache__/
 
-# IntelliJ related
+# IntelliJ / Android Studio / IDE
 *.iml
 *.ipr
 *.iws
 .idea/
+.codegraph/
+.vscode/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
-
-# Flutter/Dart/Pub related
+# Flutter / Dart / Pub
 **/doc/api/
 **/ios/Flutter/.last_build_id
 .dart_tool/
 .flutter-plugins
 .flutter-plugins-dependencies
+.packages
 .pub-cache/
 .pub/
 /build/
+build/
 
-# Symbolication related
-app.*.symbols
-
-# Obfuscation related
-app.*.map.json
-
-# Android Studio will place build artifacts here
+# Android specific
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/.gradle/
+/android/captures/
+/android/gradleBuild/
+**/android/**/gradle-wrapper.jar
+local.properties
+key.properties
+*.keystore
+*.jks
 
+# iOS / macOS specific
+**/ios/Flutter/App.framework
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/app.flx
+**/ios/.symlinks/
+**/ios/Pods/
+**/macos/Flutter/ephemeral/
+**/macos/Pods/
 
+# Desktop (Windows / Linux)
+windows/flutter/ephemeral/
+linux/flutter/ephemeral/
+
+# Symbolication & Obfuscation
+app.*.symbols
+app.*.map.json
+
+# Environment Secrets & API Keys
 .env
+.env.*
+*.env
+!*.env.example
 
+# Firebase & Deployment Configs
 firebase.json
+.firebase/
+firebase-debug.log*
 
-.codegraph/
+

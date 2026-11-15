@@ -2,9 +2,21 @@ import 'package:flutter/material.dart';
 import '../core/theme.dart'; // Pastikan AppColors.primary ada di sini
 import 'home_screen.dart';
 import 'scanner_screen.dart';
+import 'meal_plan_screen.dart';
 import 'history_screen.dart';
-import 'insights_screen.dart';
 import 'profile_screen.dart';
+
+class _FixedCenterDockedFabLocation extends FloatingActionButtonLocation {
+  const _FixedCenterDockedFabLocation();
+
+  @override
+  Offset getOffset(ScaffoldPrelayoutGeometry scaffoldGeometry) {
+    final double fabX = (scaffoldGeometry.scaffoldSize.width - scaffoldGeometry.floatingActionButtonSize.width) / 2.0;
+    // Kunci posisi Y agar mengambang tepat di atas BottomAppBar tanpa terpengaruh SnackBar apapun
+    final double fabY = scaffoldGeometry.scaffoldSize.height - 70.0;
+    return Offset(fabX, fabY);
+  }
+}
 
 class MainNav extends StatefulWidget {
   const MainNav({super.key});
@@ -30,11 +42,11 @@ class _MainNavState extends State<MainNav> {
       extendBody: true, 
       body: IndexedStack(
         index: _currentIndex,
-        children: const [
-          HomeScreen(),
-          InsightsScreen(),
-          HistoryScreen(),
-          ProfileScreen(),
+        children: [
+          const HomeScreen(),
+          MealPlanScreen(activeTab: _currentIndex),
+          const HistoryScreen(),
+          const ProfileScreen(),
         ],
       ),
       floatingActionButton: FloatingActionButton(
@@ -45,7 +57,7 @@ class _MainNavState extends State<MainNav> {
         // Menggunakan icon scanner yang lebih modern
         child: const Icon(Icons.document_scanner_rounded, color: Colors.white, size: 28),
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      floatingActionButtonLocation: const _FixedCenterDockedFabLocation(),
       bottomNavigationBar: BottomAppBar(
         elevation: 10,
         shadowColor: Colors.black26,
@@ -58,7 +70,7 @@ class _MainNavState extends State<MainNav> {
           child: Row(
             children: [
               _buildNavItem(Icons.home_rounded, 'Beranda', 0),
-              _buildNavItem(Icons.bar_chart_rounded, 'Insights', 1),
+              _buildNavItem(Icons.calendar_month_rounded, 'Meal Plan', 1),
               const SizedBox(width: 48), // Ruang khusus untuk FAB di tengah
               _buildNavItem(Icons.history_rounded, 'Riwayat', 2),
               _buildNavItem(Icons.person_rounded, 'Profil', 3),
@@ -88,7 +100,7 @@ class _MainNavState extends State<MainNav> {
               curve: Curves.easeOut,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               decoration: BoxDecoration(
-                color: isSelected ? AppColors.primary.withOpacity(0.15) : Colors.transparent,
+                color: isSelected ? AppColors.primary.withValues(alpha: 0.15) : Colors.transparent,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Icon(

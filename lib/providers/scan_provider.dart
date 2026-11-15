@@ -4,45 +4,63 @@ import '../models/food_item.dart';
 import '../services/api_service.dart';
 import '../services/food_log_service.dart';
 
-// Enum untuk mengatur tampilan loading/error di ResultScreen
 enum ScanState { idle, loading, success, error }
 
 class ScanProvider with ChangeNotifier {
   final ApiService _apiService = ApiService();
   final FoodLogService _foodLogService = FoodLogService();
 
-  // Menyimpan daftar makanan hasil analisis API
   List<FoodItem> _results = [];
   List<FoodItem> get results => _results;
 
-  // Menyimpan file foto lokal untuk ditampilkan di ResultScreen
   File? _currentImage;
   File? get currentImage => _currentImage;
 
-  // Status proses saat ini
   ScanState _state = ScanState.idle;
   ScanState get state => _state;
 
-  // Fungsi yang dipanggil oleh ScannerScreen
+  // Selected meal session (default: Lunch / Makan Siang)
+  String _selectedMealSlot = 'Makan Siang';
+  String get selectedMealSlot => _selectedMealSlot;
+
+  void setMealSlot(String slot) {
+    _selectedMealSlot = slot;
+    notifyListeners();
+  }
+
+  // Update porsi / gramasi pada item spesifik
+  void updateItemPortion(int index, double newGrams, int newQty) {
+    if (index >= 0 && index < _results.length) {
+      _results[index].updatePortionAndQuantity(newPortion: newGrams, newQuantity: newQty);
+      notifyListeners();
+    }
+  }
+
+  // Hapus item dari piring
+  void removeItem(int index) {
+    if (index >= 0 && index < _results.length) {
+      _results.removeAt(index);
+      notifyListeners();
+    }
+  }
+
   Future<void> analyzeFood(String base64Image, File imageFile) async {
     _state = ScanState.loading;
     _currentImage = imageFile;
-    notifyListeners(); // Memicu UI agar menampilkan loading
+    notifyListeners();
 
     try {
-      // Memanggil ApiService milik Anda
       _results = await _apiService.analyzeImage(base64Image);
       _state = ScanState.success;
     } catch (e) {
       _results = [];
       _state = ScanState.error;
-      rethrow; // Lempar error kembali ke UI (ScannerScreen) untuk ditampilkan di SnackBar
+      rethrow;
     } finally {
-      notifyListeners(); // Memicu UI (ResultScreen) untuk menampilkan hasil atau error
+      notifyListeners();
     }
   }
 
-  // Menyimpan hasil analisa ke Firestore
   Future<void> saveCurrentLog(String userId) async {
     if (_results.isEmpty) return;
 
@@ -61,15 +79,13 @@ class ScanProvider with ChangeNotifier {
     await _foodLogService.saveFoodLog(
       userId: userId,
       items: _results,
+      mealSlot: _selectedMealSlot,
       totalCalories: totalCalories,
       totalProtein: totalProtein,
       totalCarbs: totalCarbs,
       totalFat: totalFat,
     );
-  }
 
-  // Fungsi untuk mereset data saat user menekan tombol "Selesai"
-  void reset() {
     _results = [];
     _currentImage = null;
     _state = ScanState.idle;

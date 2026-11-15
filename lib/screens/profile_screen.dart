@@ -1,11 +1,40 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import '../core/theme.dart';
 import '../services/auth_service.dart';
+import '../services/profile_service.dart';
+import '../services/notification_service.dart';
+import 'onboarding_screen.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  String? _fcmToken;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFcmToken();
+  }
+
+  Future<void> _loadFcmToken() async {
+    try {
+      final token = await FirebaseMessaging.instance.getToken();
+      if (mounted) {
+        setState(() => _fcmToken = token);
+      }
+    } catch (e) {
+      debugPrint('Error getting FCM token: $e');
+    }
+  }
 
   Future<void> _logout(BuildContext context) async {
     final authService = AuthService();
@@ -143,8 +172,8 @@ class ProfileScreen extends StatelessWidget {
           ),
         ),
       ),
-      body: FutureBuilder<DocumentSnapshot>(
-        future: FirebaseFirestore.instance.collection('users').doc(user.uid).get(),
+      body: StreamBuilder<DocumentSnapshot>(
+        stream: FirebaseFirestore.instance.collection('users').doc(user.uid).snapshots(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator(color: AppColors.primary));
@@ -155,7 +184,7 @@ class ProfileScreen extends StatelessWidget {
           }
 
           final data = snapshot.data!.data() as Map<String, dynamic>;
-          final name = data['name'] ?? user.displayName ?? 'User';
+          final name = data['name'] ?? user.displayName ?? 'Pengguna Kalorin';
           final email = data['email'] ?? user.email ?? '';
           final calTarget = data['dailyCalorieTarget'] ?? 2000;
           final protein = data['proteinTarget'] ?? 150;
@@ -168,7 +197,7 @@ class ProfileScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Profile Banner (Flat Card Layout)
+                // Profile Banner Bersih
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
@@ -225,7 +254,105 @@ class ProfileScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 24),
+
+                // // Card Khusus FCM Token (Untuk Pengujian & Dosen)
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(Icons.token_rounded, color: AppColors.primary, size: 18),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Firebase Cloud Messaging (FCM)',
+                              style: textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textDark,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Token perangkat unik untuk mengirim notifikasi uji coba langsung dari Firebase Console:',
+                        style: textTheme.bodySmall?.copyWith(color: AppColors.textMuted),
+                      ),
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _fcmToken ?? 'Memuat token...',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontFamily: 'monospace',
+                                  color: Color(0xFF334155),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (_fcmToken != null) ...[
+                              const SizedBox(width: 8),
+                              InkWell(
+                                onTap: () {
+                                  Clipboard.setData(ClipboardData(text: _fcmToken!));
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('FCM Token berhasil disalin! Silakan paste di Firebase Console.'),
+                                      backgroundColor: AppColors.primary,
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primary,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.copy_rounded, color: Colors.white, size: 12),
+                                      SizedBox(width: 4),
+                                      Text('Salin', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
 
                 // Grid of Nutrition Targets (4 Cards)
                 Text(
@@ -283,7 +410,7 @@ class ProfileScreen extends StatelessWidget {
 
                 // App Actions Settings Card
                 Text(
-                  'Pengaturan',
+                  'Pengaturan & Notifikasi',
                   style: textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                     color: AppColors.textDark,
@@ -301,9 +428,30 @@ class ProfileScreen extends StatelessWidget {
                     children: [
                       _buildActionTile(
                         context,
+                        icon: Icons.accessibility_new_rounded,
+                        iconColor: AppColors.primary,
+                        title: 'Hitung Ulang Profil & Kalori',
+                        onTap: () async {
+                          final currentProfile = await ProfileService().getUserProfile(user.uid);
+                          if (context.mounted) {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => OnboardingScreen(
+                                  isEditing: true,
+                                  existingProfile: currentProfile,
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                      const Divider(color: Color(0xFFF1F5F9), height: 1, thickness: 1),
+                      _buildActionTile(
+                        context,
                         icon: Icons.edit_note_rounded,
                         iconColor: AppColors.primary,
-                        title: 'Atur Target Nutrisi',
+                        title: 'Atur Target Nutrisi Manual',
                         onTap: () => _showEditTargetsDialog(
                           context: context,
                           uid: user.uid,
@@ -316,9 +464,30 @@ class ProfileScreen extends StatelessWidget {
                       const Divider(color: Color(0xFFF1F5F9), height: 1, thickness: 1),
                       _buildActionTile(
                         context,
+                        icon: Icons.notifications_active_outlined,
+                        iconColor: AppColors.primary,
+                        title: 'Kirim Notifikasi Tes Lokal',
+                        onTap: () async {
+                          await NotificationService().showInstantNotification(
+                            title: 'Halo dari Kalorin! 👋',
+                            body: 'Pengingat nutrisi Anda siap memantau pola makan sehat hari ini.',
+                          );
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Notifikasi tes berhasil dikirim!'),
+                                backgroundColor: AppColors.primary,
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                      const Divider(color: Color(0xFFF1F5F9), height: 1, thickness: 1),
+                      _buildActionTile(
+                        context,
                         icon: Icons.logout_rounded,
                         iconColor: Colors.redAccent,
-                        title: 'Keluar dari Akun',
+                        title: 'Keluar dari Akun (Logout)',
                         textColor: Colors.redAccent,
                         onTap: () => _logout(context),
                       ),

@@ -82,7 +82,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  'NutriKu',
+                  'Kalorin',
                   style: textTheme.displaySmall?.copyWith(
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
